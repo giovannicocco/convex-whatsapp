@@ -136,6 +136,17 @@ export class WhatsApp {
     })
   }
 
+  async getRecentMessages(
+    ctx: RunQuery,
+    conversationId: string,
+    limit?: number,
+  ): Promise<MessageDoc[]> {
+    return ctx.runQuery(this.component.conversations.getRecentMessages, {
+      conversationId,
+      limit,
+    })
+  }
+
   async listConversations(ctx: RunQuery, limit?: number): Promise<ConversationDoc[]> {
     return ctx.runQuery(this.component.conversations.listConversations, { limit })
   }

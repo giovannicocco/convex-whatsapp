@@ -265,7 +265,7 @@ export const thread = query({
   handler: async (ctx, { phoneNumber }) => {
     const conversation = await whatsapp.getConversation(ctx, phoneNumber)
     if (!conversation) return null
-    const messages = await whatsapp.getMessages(ctx, conversation._id)
+    const messages = await whatsapp.getRecentMessages(ctx, conversation._id, 12)
     return { conversation, messages }
   },
 })
@@ -296,6 +296,7 @@ export const refreshTemplates = action({
 | `listConversations(ctx, limit?)`                    | query    | List conversations sorted by most recent, default 50 |
 | `getConversation(ctx, phoneNumber)`                 | query    | Fetch a conversation by phone number                 |
 | `getMessages(ctx, conversationId)`                  | query    | List a conversation's messages, oldest first         |
+| `getRecentMessages(ctx, conversationId, limit?)`    | query    | List up to 50 recent messages in chronological order (max 100) |
 | `markConversationRead(ctx, conversationId)`         | mutation | Reset `unreadCount` to 0                             |
 | `updateConversationMetadata(ctx, conversationId, metadata)` | mutation | Store arbitrary app data on a conversation   |
 | `registerInboundHandler(ctx, handle)`               | mutation | Register the function to run on each inbound message |

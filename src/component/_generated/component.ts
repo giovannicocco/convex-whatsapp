@@ -102,6 +102,33 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         }>,
         Name
       >;
+      getRecentMessages: FunctionReference<
+        "query",
+        "internal",
+        { conversationId: string; limit?: number },
+        Array<{
+          _creationTime: number;
+          _id: string;
+          conversationId?: string;
+          direction: "inbound" | "outbound";
+          errorDetails?: string;
+          from: string;
+          payload: any;
+          status: "queued" | "sent" | "delivered" | "read" | "failed";
+          timestamp: number;
+          to: string;
+          type:
+            | "text"
+            | "template"
+            | "image"
+            | "document"
+            | "audio"
+            | "video"
+            | "interactive";
+          waMessageId?: string;
+        }>,
+        Name
+      >;
       listConversations: FunctionReference<
         "query",
         "internal",

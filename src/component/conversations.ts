@@ -1,4 +1,4 @@
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { mutation, query } from './_generated/server.js'
 import schema from './schema.js'
 import type { Id } from './_generated/dataModel.js'
@@ -33,6 +33,28 @@ export const getMessages = query({
       .withIndex('by_conversation', (q) => q.eq('conversationId', args.conversationId))
       .order('asc')
       .collect()
+  },
+})
+
+export const getRecentMessages = query({
+  args: {
+    conversationId: v.id('conversations'),
+    limit: v.optional(v.number()),
+  },
+  returns: v.array(messageDoc),
+  handler: async (ctx, args) => {
+    const limit = Math.floor(args.limit ?? 50)
+    if (!Number.isFinite(limit) || limit < 1 || limit > 100) {
+      throw new ConvexError('limit_must_be_between_1_and_100')
+    }
+
+    const messages = await ctx.db
+      .query('messages')
+      .withIndex('by_conversation', (q) => q.eq('conversationId', args.conversationId))
+      .order('desc')
+      .take(limit)
+
+    return messages.reverse()
   },
 })
 

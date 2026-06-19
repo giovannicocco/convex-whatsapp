@@ -25,7 +25,12 @@ const metaSuccess = () =>
 
 afterEach(() => vi.unstubAllGlobals())
 
-const inboundPayload = (from: string, body: string, waId = 'wamid.inbound1') =>
+const inboundPayload = (
+  from: string,
+  body: string,
+  waId = 'wamid.inbound1',
+  timestamp = '1700000000',
+) =>
   JSON.stringify({
     object: 'whatsapp_business_account',
     entry: [
@@ -40,7 +45,7 @@ const inboundPayload = (from: string, body: string, waId = 'wamid.inbound1') =>
                 {
                   from,
                   id: waId,
-                  timestamp: '1700000000',
+                  timestamp,
                   type: 'text',
                   text: { body },
                 },
@@ -272,5 +277,57 @@ describe('getMessages', () => {
 
     expect(messages).toHaveLength(1)
     expect(messages[0].direction).toBe('outbound')
+  })
+})
+
+describe('getRecentMessages', () => {
+  test('returns only the requested latest messages in chronological order', async () => {
+    const t = makeT()
+
+    await t.action(internal.webhook.processEvent, {
+      provider: 'whatsapp',
+      rawBody: inboundPayload('+27821234567', 'First', 'wamid.recent1', '1700000001'),
+      headers: {},
+    })
+    await t.action(internal.webhook.processEvent, {
+      provider: 'whatsapp',
+      rawBody: inboundPayload('+27821234567', 'Second', 'wamid.recent2', '1700000002'),
+      headers: {},
+    })
+    await t.action(internal.webhook.processEvent, {
+      provider: 'whatsapp',
+      rawBody: inboundPayload('+27821234567', 'Third', 'wamid.recent3', '1700000003'),
+      headers: {},
+    })
+
+    const conv = await t.query(api.conversations.getConversation, {
+      phoneNumber: '+27821234567',
+    })
+    const messages = await t.query(api.conversations.getRecentMessages, {
+      conversationId: conv!._id,
+      limit: 2,
+    })
+
+    expect(messages).toHaveLength(2)
+    expect(messages.map((message) => (message.payload as { body: string }).body)).toEqual([
+      'Second',
+      'Third',
+    ])
+  })
+
+  test('rejects limits outside the bounded range', async () => {
+    const t = makeT()
+    const conversationId = await t.run((ctx) =>
+      ctx.db.insert('conversations', {
+        phoneNumber: '+27821234567',
+        lastMessageAt: Date.now(),
+        lastMessagePreview: '',
+        unreadCount: 0,
+      }),
+    )
+
+    await expect(
+      t.query(api.conversations.getRecentMessages, { conversationId, limit: 101 }),
+    ).rejects.toThrow('limit_must_be_between_1_and_100')
   })
 })
